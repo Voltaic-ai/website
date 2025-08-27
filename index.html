@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recruitment Agent Hub - AI-Powered Recruitment Solutions</title>
+    <meta name="description" content="Transform your recruitment with AI agents. Ex-recruitment trainer now building AI to make recruiters unstoppable.">
+    <link rel="stylesheet" href="styles.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Supabase Client Library -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+</head>
+<body>
+    <!-- Admin Dashboard (Hidden by default) -->
+    <div id="admin-dashboard" class="admin-dashboard" style="display: none;">
+        <nav class="navbar">
+            <div class="container">
+                <div class="nav-brand">
+                    Admin_Dashboard
+                </div>
+                <div class="admin-nav-links">
+                    <button class="btn-back-to-site" onclick="showMainSite()">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M19 12H5M12 19l-7-7 7-7"/>
+                        </svg>
+                        Back to site
+                    </button>
+                    <a href="#" class="login-icon" aria-label="User menu">
+                        <!-- User icon will be populated by JavaScript -->
+                    </a>
+                </div>
+            </div>
+        </nav>
+
+        <div class="admin-content">
+            <div class="container">
+                <div class="admin-greeting">
+                    <p class="greeting-json">
+                        <span class="json-bracket">{</span> 
+                        <span class="json-key">"greeting"</span><span class="json-colon">:</span> 
+                        <span class="json-string">"How you keeping boss"</span> 
+                        <span class="json-bracket">}</span>
+                    </p>
+                </div>
+                
+                <div class="chat-container">
+                    <!-- Chat Mode Buttons -->
+                    <div class="chat-modes">
+                        <button class="chat-mode-btn active" data-mode="candidates" onclick="switchChatMode('candidates')">
+                            <svg class="mode-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                                <circle cx="5" cy="7" r="4"></circle>
+                                <circle cx="13" cy="7" r="4"></circle>
+                            </svg>
+                            <span class="mode-label">Candidates</span>
+                        </button>
+                        <button class="chat-mode-btn" data-mode="bizdev" onclick="switchChatMode('bizdev')">
+                            <svg class="mode-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+                            </svg>
+                            <span class="mode-label">Biz Dev</span>
+                        </button>
+                        <button class="chat-mode-btn" data-mode="ops" onclick="switchChatMode('ops')">
+                            <svg class="mode-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="3"></circle>
+                                <path d="M12 1v6m0 6v6m4.22-13.22l4.24 4.24M18.36 18.36l4.24 4.24M20.66 12H15m-6 0H3.34M6.34 18.36l-4.24 4.24M10.88 1.88L6.64 6.12"></path>
+                            </svg>
+                            <span class="mode-label">Ops</span>
+                        </button>
+                        <button class="chat-mode-btn" data-mode="data" onclick="switchChatMode('data')">
+                            <svg class="mode-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <line x1="18" y1="20" x2="18" y2="10"></line>
+                                <line x1="12" y1="20" x2="12" y2="4"></line>
+                                <line x1="6" y1="20" x2="6" y2="14"></line>
+                            </svg>
+                            <span class="mode-label">Data Analysis</span>
+                        </button>
+                    </div>
+                    
+                    <div class="chat-header">
+                        <span class="chat-title">// Command Center - <span id="active-mode-title">Candidate Specialist</span></span>
+                        <button class="api-key-btn" id="update-api-key-btn" onclick="showApiKeyInput()" style="display: none;">Update API Key</button>
+                    </div>
+                    
+                    <!-- API Key Input (shown when no key exists) -->
+                    <div class="api-key-container" id="api-key-container" style="display: none;">
+                        <div class="api-key-prompt">
+                            <p class="api-key-message">// Claude API key required for The Recruiter to function</p>
+                            <input 
+                                type="password" 
+                                id="api-key-input" 
+                                class="api-key-input" 
+                                placeholder="sk-ant-api..." 
+                                autocomplete="off"
+                            >
+                            <button class="btn btn-primary btn-save-api" onclick="saveApiKey()">Save API Key</button>
+                            <p class="api-key-note">Your API key is stored locally and never sent to our servers</p>
+                        </div>
+                    </div>
+                    
+                    <div class="chat-messages" id="admin-chat-messages">
+                        <div class="chat-message system-message">
+                            <span class="message-prefix">The Recruiter:</span>
+                            <span class="message-content">Welcome back, Nick. What do you need help with today?</span>
+                        </div>
+                    </div>
+                    <form class="chat-input-form" id="admin-chat-form" onsubmit="sendAdminMessage(event)">
+                        <div class="chat-input-wrapper">
+                            <span class="input-prefix">//</span>
+                            <input 
+                                type="text" 
+                                id="admin-chat-input" 
+                                class="chat-input" 
+                                placeholder="What do you need help with boss?" 
+                                autocomplete="off"
+                            >
+                            <button type="submit" class="chat-send-btn">
+                                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <line x1="22" y1="2" x2="11" y2="13"></line>
+                                    <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                                </svg>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Site Content -->
+    <div id="main-site" class="main-site">
+    <!-- Navigation -->
+    <nav class="navbar">
+        <div class="container">
+            <div class="nav-brand">
+                Recruitment_agent_hub
+            </div>
+            <button class="hamburger" onclick="toggleMobileMenu()" aria-label="Toggle menu">
+                <span class="hamburger-line"></span>
+                <span class="hamburger-line"></span>
+                <span class="hamburger-line"></span>
+            </button>
+            <ul class="nav-links">
+                <li><a href="#agents">AI Agents</a></li>
+                <li><a href="#services">Services</a></li>
+                <li><a href="#podcast">Podcast</a></li>
+                <li><a href="#contact" class="cta-link">Contact</a></li>
+                <li><a href="#" class="login-icon" aria-label="Login" onclick="openLoginModal(event)">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="12" cy="7" r="4"></circle>
+                    </svg>
+                </a></li>
+            </ul>
+        </div>
+        <!-- Mobile Menu -->
+        <div class="mobile-menu" id="mobileMenu">
+            <ul class="mobile-nav-links">
+                <li><a href="#agents" onclick="closeMobileMenu()">AI Agents</a></li>
+                <li><a href="#services" onclick="closeMobileMenu()">Services</a></li>
+                <li><a href="#podcast" onclick="closeMobileMenu()">Podcast</a></li>
+                <li><a href="#contact" onclick="closeMobileMenu()">Contact</a></li>
+                <li><a href="#" onclick="closeMobileMenu(); openLoginModal(event)" class="mobile-login">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 0.5rem;">
+                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                        <circle cx="12" cy="7" r="4"></circle>
+                    </svg>
+                    Login
+                </a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="hero">
+        <div class="container">
+            <div class="code-block hero-code">
+                <div class="code-header">
+                    <span class="dot red"></span>
+                    <span class="dot yellow"></span>
+                    <span class="dot green"></span>
+                    <span class="file-name">recruitment_agent_hub.json</span>
+                </div>
+                <pre class="code-content">
+<span class="line-number">1</span>  {
+<span class="line-number">2</span>    <span class="json-key">"Name"</span>: <span class="json-string">"RECRUITMENT AGENT HUB"</span>,
+<span class="line-number">3</span>    <span class="json-key">"background"</span>: <span class="json-string">"Ex-recruitment trainer"</span>,
+<span class="line-number">4</span>    <span class="json-key">"mission"</span>: <span class="json-string mission-text">"Now I train AI to make <span class="mobile-wrap">recruiters UNSTOPPABLE</span>"</span>
+<span class="line-number">5</span>  }
+                </pre>
+            </div>
+            <h2 class="hero-motto">Most agencies subscribe to multiple tools they can't change.<br>I build infrastructure you control that works with your workflows.</h2>
+            <div class="hero-cta">
+                <button class="btn btn-primary" onclick="scrollToSection('contact')">Book in a call</button>
+                <button class="btn btn-outline" onclick="scrollToSection('agents')">Explore Agents</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Credibility Section -->
+    <section class="credibility-section">
+        <div class="container">
+            <div class="credibility-content">
+                <div class="typing-container">
+                    <p class="section-text typewriter" data-text="Most AI devs have never worked a recruitment desk."></p>
+                    <p class="section-text typewriter" data-text="They don't know how we think and how we approach the job."></p>
+                    <p class="section-text typewriter" data-text="I've trained thousands of recruiters and run an agency."></p>
+                    
+                    <p class="section-text typewriter" data-text="That's why agents I build actually understand recruitment workflows:" style="margin-top: 2rem;"></p>
+                    <div class="credibility-points section-text">
+                        <p class="typewriter" data-text="→ They know the difference between a warm lead and a time-waster"></p>
+                        <p class="typewriter" data-text="→ They understand how to think about a search far beyond keyword matching"></p>
+                        <p class="typewriter" data-text="→ They integrate with how you already work"></p>
+                        <p class="typewriter" data-text="→ Their sole objective is to remove the admin so you can focus on building relationships."></p>
+                    </div>
+                    
+                    <p class="section-text typewriter" data-text="Try the agents below. Each one handles hours of manual work in seconds." style="margin-top: 2rem;"></p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- AI Agents Section -->
+    <section id="agents" class="agents-section">
+        <div class="container">
+            <h2 class="section-title"><span class="code-accent">//</span> Recruitment Agents</h2>
+            <h3 class="section-subtitle">Most recruiters stop at ChatGPT prompts. This is what's possible when you keep going...</h3>
+            <div class="agents-grid">
+                <!-- EZRAI Agent -->
+                <div class="agent-card">
+                    <div class="glow"></div>
+                    <div class="agent-header">
+                        <h3 class="agent-name">EZRAI</h3>
+                        <span class="agent-status offline">● Offline</span>
+                    </div>
+                    <div class="agent-description">
+                        <p class="code-comment">// Company Intelligence Agent</p>
+                        <p>"Give me a company LinkedIn URL and job titles - I'll map their entire team and identify who's open to work"</p>
+                    </div>
+                    <div class="agent-capabilities">
+                        <span class="capability">Team Mapping</span>
+                        <span class="capability">Open to Work Detection</span>
+                        <span class="capability">Org Structure Analysis</span>
+                    </div>
+                    <button class="btn btn-agent" onclick="openAgentChat('ezrai')">Try Agent →</button>
+                </div>
+
+                <!-- SEB Agent -->
+                <div class="agent-card">
+                    <div class="glow"></div>
+                    <div class="agent-header">
+                        <h3 class="agent-name">SEB</h3>
+                        <span class="agent-status offline">● Offline</span>
+                    </div>
+                    <div class="agent-description">
+                        <p class="code-comment">// Red Flags Analyzer</p>
+                        <p>"Send me a LinkedIn profile - I'll identify red flags and suggest qualification questions"</p>
+                    </div>
+                    <div class="agent-capabilities">
+                        <span class="capability">Profile Analysis</span>
+                        <span class="capability">Red Flag Detection</span>
+                        <span class="capability">Question Generation</span>
+                    </div>
+                    <button class="btn btn-agent" onclick="openAgentChat('seb')">Try Agent →</button>
+                </div>
+
+                <!-- THE RECRUITER Agent -->
+                <div class="agent-card">
+                    <div class="glow"></div>
+                    <div class="agent-header">
+                        <h3 class="agent-name">THE RECRUITER</h3>
+                        <span class="agent-status offline">● Offline</span>
+                    </div>
+                    <div class="agent-description">
+                        <p class="code-comment">// Job & Candidate Hunter</p>
+                        <p>"Tell me a job title - I'll find Indeed jobs and source LinkedIn candidates"</p>
+                    </div>
+                    <div class="agent-capabilities">
+                        <span class="capability">Indeed Search</span>
+                        <span class="capability">LinkedIn Sourcing</span>
+                        <span class="capability">Match Analysis</span>
+                    </div>
+                    <button class="btn btn-agent" onclick="openAgentChat('recruiter')">Try Agent →</button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Services Section -->
+    <section id="services" class="services-section">
+        <div class="container">
+            <h2 class="section-title"><span class="code-accent">//</span> Services</h2>
+            <div class="code-block services-code">
+                <div class="code-header">
+                    <span class="dot red"></span>
+                    <span class="dot yellow"></span>
+                    <span class="dot green"></span>
+                    <span class="file-name">services.json</span>
+                </div>
+                <pre class="code-content">
+<span class="line-number">1</span>  <span class="json-key">Services:</span>
+<span class="line-number">2</span>  
+<span class="line-number">3</span>    → <span class="json-key">Choose to own or continuously update and upgrade</span>
+<span class="line-number">4</span>      <span class="json-string">Replace expensive subscriptions with infrastructure you own</span>
+<span class="line-number">5</span>      <span class="accent-green">✓</span> Own infrastructure
+<span class="line-number">6</span>      <span class="accent-green">✓</span> Control how it evolves  
+<span class="line-number">7</span>      <span class="accent-green">✓</span> Centralised command. One prompt triggers full workflows
+<span class="line-number">8</span>  
+<span class="line-number">9</span>    → <span class="json-key">Your AI Recruitment Partner</span>
+<span class="line-number">10</span>     <span class="json-string">Custom agents trained on how you think and work</span>
+<span class="line-number">11</span>     <span class="accent-green">✓</span> Works with you during the day
+<span class="line-number">12</span>     <span class="accent-green">✓</span> Works whilst you sleep
+<span class="line-number">13</span>     <span class="accent-green">✓</span> Learns your style
+<span class="line-number">14</span> 
+<span class="line-number">15</span>   → <span class="json-key">LinkedIn Intelligence Without the Premium Price</span>
+<span class="line-number">16</span>     <span class="json-string">Connect agents to LinkedIn. Source whilst you sleep</span>
+<span class="line-number">17</span>     <span class="accent-green">✓</span> Reduce LinkedIn licenses
+<span class="line-number">18</span>     <span class="accent-green">✓</span> Better search capabilities
+<span class="line-number">19</span>     <span class="accent-green">✓</span> Your data stays yours
+<span class="line-number">20</span> 
+<span class="line-number">21</span>   → <span class="json-key">Data That Actually Works</span>
+<span class="line-number">22</span>     <span class="json-string">Realtime business intelligence</span>
+<span class="line-number">23</span>     <span class="accent-green">✓</span> Natural search
+<span class="line-number">24</span>     <span class="accent-green">✓</span> Auto-updates
+<span class="line-number">25</span>     <span class="accent-green">✓</span> Real visibility
+<span class="line-number">26</span> 
+<span class="line-number">27</span> <span class="code-comment">// Want to build your own? Training available or learn yourself</span>
+                </pre>
+            </div>
+        </div>
+    </section>
+
+    <!-- LinkedIn Posts Section -->
+    <section class="activity-section">
+        <div class="container">
+            <h2 class="section-title"><span class="code-accent">//</span> LinkedIn Activity</h2>
+            
+            <!-- Featured Posts -->
+            <div class="featured-posts">
+                <h3 class="subsection-title">Featured Posts</h3>
+                <div class="linkedin-posts-grid">
+                <!-- Post 1 - Boolean Strings Post -->
+                <div class="linkedin-post-card" onclick="window.open('https://www.linkedin.com/posts/ai-agents-for-recruitment_recruitment-recruiters-activity-7356639833433255937-P5G_', '_blank')">
+                    <div class="post-header">
+                        <svg class="linkedin-icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="#0A66C2">
+                            <path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/>
+                        </svg>
+                        <span class="post-date">2 days ago</span>
+                    </div>
+                    <div class="post-content">
+                        <p class="post-hook">While you're asking ChatGPT for Boolean strings, Nick's agents are mining years of relationship gold by shifting through his clients database..... 👇🏻</p>
+                    </div>
+                    <div class="post-engagement">
+                        <span class="engagement-stat">
+                            <svg class="engagement-icon" width="16" height="16" viewBox="0 0 24 24" fill="#ffee96">
+                                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                            </svg>
+                            <span>8</span>
+                        </span>
+                        <span class="engagement-stat">
+                            <svg class="engagement-icon" width="16" height="16" viewBox="0 0 24 24" fill="#c5c5b6">
+                                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                            </svg>
+                            <span>16</span>
+                        </span>
+                    </div>
+                    <button class="btn-linkedin-post">Read Full Post →</button>
+                </div>
+
+                <!-- Post 2 - AI Pretending Post -->
+                <div class="linkedin-post-card" onclick="window.open('https://www.linkedin.com/posts/ai-agents-for-recruitment_recruitment-recruiters-hr-activity-7354103082588274688-JQHT', '_blank')">
+                    <div class="post-header">
+                        <svg class="linkedin-icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="#0A66C2">
+                            <path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/>
+                        </svg>
+                        <span class="post-date">5 days ago</span>
+                    </div>
+                    <div class="post-content">
+                        <p class="post-hook">While every recruiter pretends they don't use AI publicly to post/research.. I'm showing you exactly how mine works 👇</p>
+                    </div>
+                    <div class="post-engagement">
+                        <span class="engagement-stat">
+                            <svg class="engagement-icon" width="16" height="16" viewBox="0 0 24 24" fill="#ffee96">
+                                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                            </svg>
+                            <span>18</span>
+                        </span>
+                        <span class="engagement-stat">
+                            <svg class="engagement-icon" width="16" height="16" viewBox="0 0 24 24" fill="#c5c5b6">
+                                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                            </svg>
+                            <span>77</span>
+                        </span>
+                    </div>
+                    <button class="btn-linkedin-post">Read Full Post →</button>
+                </div>
+
+                <!-- Post 3 - Harsh Truth Post (Viral) -->
+                <div class="linkedin-post-card" onclick="window.open('https://www.linkedin.com/posts/ai-agents-for-recruitment_harsh-truth-for-recruiters-if-youre-still-activity-7348255786734673920-MbuQ', '_blank')">
+                    <div class="post-header">
+                        <svg class="linkedin-icon" xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="#0A66C2">
+                            <path d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.762 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z"/>
+                        </svg>
+                        <span class="post-date">1 week ago</span>
+                    </div>
+                    <div class="post-content">
+                        <p class="post-hook">Harsh truth for recruiters: If you're still manually building prospect/candidate lists, you're competing with my trained agents that never sleep. Like this one👇🏻</p>
+                    </div>
+                    <div class="post-engagement">
+                        <span class="engagement-stat">
+                            <svg class="engagement-icon" width="16" height="16" viewBox="0 0 24 24" fill="#ffee96">
+                                <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                            </svg>
+                            <span>195</span>
+                        </span>
+                        <span class="engagement-stat">
+                            <svg class="engagement-icon" width="16" height="16" viewBox="0 0 24 24" fill="#c5c5b6">
+                                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                            </svg>
+                            <span class="viral-engagement">1,027</span>
+                        </span>
+                        <span class="engagement-stat">
+                            <svg class="engagement-icon" width="16" height="16" viewBox="0 0 24 24" fill="#c5c5b6">
+                                <path d="M17 1l4 4-4 4v-3h-4v10h4v-3l4 4-4 4v-3H7v3l-4-4 4-4v3h4V5H7v3L3 4l4-4v3h10V1z"/>
+                            </svg>
+                            <span>1</span>
+                        </span>
+                    </div>
+                    <button class="btn-linkedin-post">Read Full Post →</button>
+                </div>
+            </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Podcast Section -->
+    <section id="podcast" class="podcast-section">
+        <div class="container">
+            <div class="podcast-hero">
+                <h2 class="podcast-title">
+                    <span class="podcast-prefix">the</span>
+                    <span class="podcast-main">RE_BOOT</span>
+                    <span class="podcast-suffix">podcast</span>
+                </h2>
+                <p class="podcast-tagline section-text">The AI space is evolving too quickly and its hard to keep up. Me and a friend are trying to change this with AI chat, free workshops on building agents / workflows and talking about how you can stay ahead.</p>
+            </div>
+            <div class="episode-list">
+                <div class="episode-card glass-morph hero-episode">
+                    <span class="episode-number">EPISODE 001</span>
+                    <h3 class="episode-title">"The Genesis"</h3>
+                    <div class="episode-content">
+                        <p class="episode-description">
+                            How did we get here? Join us for the inaugural episode where we dive into:
+                        </p>
+                        <ul class="episode-topics">
+                            <li>The current state of recruitment vs. where it's heading</li>
+                            <li>What AI agents actually are (hint: not just chatbots)</li>
+                            <li>Why education needs a complete overhaul</li>
+                            <li>The future of recruitment automation</li>
+                        </ul>
+                        <p class="episode-note">...and yes, my 🐕 Marley joins the party</p>
+                    </div>
+                    <div class="episode-links">
+                        <a href="https://open.spotify.com/episode/0lwIIq97VsQPi0zlEpTRgO?si=egdlnvWETA-LCTEUZp12ig" 
+                           target="_blank" 
+                           rel="noopener noreferrer" 
+                           class="episode-link spotify-link">
+                            <span class="link-icon">🎧</span>
+                            <span class="link-text">Spotify</span>
+                        </a>
+                        <a href="https://www.youtube.com/watch?v=kg6mtw8dNd4" 
+                           target="_blank" 
+                           rel="noopener noreferrer" 
+                           class="episode-link youtube-link">
+                            <span class="link-icon">📺</span>
+                            <span class="link-text">YouTube</span>
+                        </a>
+                    </div>
+                </div>
+                <div class="upcoming-episodes">
+                    <div class="episode-card preview-episode">
+                        <span class="coming-soon-badge">COMING SOON</span>
+                        <span class="episode-number">EP 002</span>
+                        <h3 class="episode-title">AI chat - CRMs and searching</h3>
+                        <p class="episode-description">Deep dive into CRM integration and intelligent search capabilities</p>
+                    </div>
+                    <div class="episode-card preview-episode">
+                        <span class="coming-soon-badge">COMING SOON</span>
+                        <span class="episode-number">EP 003</span>
+                        <h3 class="episode-title">Workshop: building an agent in 15 minutes challenge</h3>
+                        <p class="episode-description">Live demonstration of rapid agent development from scratch</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Contact Section -->
+    <section id="contact" class="contact-section">
+        <div class="container">
+            <h2 class="section-title"><span class="code-accent">//</span> Get in Touch</h2>
+            <div class="contact-wrapper">
+                <div class="code-block contact-code">
+                    <div class="code-header">
+                        <span class="dot red"></span>
+                        <span class="dot yellow"></span>
+                        <span class="dot green"></span>
+                        <span class="file-name">contact_form.js</span>
+                    </div>
+                    <form id="contact-form" class="contact-form">
+                        <div class="form-group">
+                            <label class="form-label">name = "</label>
+                            <input type="text" name="name" class="form-input" placeholder="Your Name" required>
+                            <span class="form-label">";</span>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">email = "</label>
+                            <input type="email" name="email" class="form-input" placeholder="your@email.com" required>
+                            <span class="form-label">";</span>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">company = "</label>
+                            <input type="text" name="company" class="form-input" placeholder="Company Name" required>
+                            <span class="form-label">";</span>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">linkedin = "</label>
+                            <input type="url" name="linkedin" class="form-input" placeholder="https://www.linkedin.com/in/ai-agents-for-recruitment/" required>
+                            <span class="form-label">";</span>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">challenge = `</label><textarea name="challenge" class="form-textarea" placeholder="What AI recruitment challenge can I help solve?" rows="4" required></textarea>
+                            <span class="form-label">`;</span>
+                        </div>
+                        <div class="form-group checkbox-group">
+                            <label class="form-label">notify = </label>
+                            <input type="checkbox" name="notify" class="form-checkbox" id="notify-checkbox">
+                            <label for="notify-checkbox" class="checkbox-label">Get notified when new podcast episodes drop via LinkedIn</label>
+                        </div>
+                        <button type="submit" class="btn btn-primary btn-submit">Book Strategy Call</button>
+                    </form>
+                    <div class="success-message" id="success-message" style="display: none;">
+                        <p class="success-text">Thanks, one of our agents is doing some research and will send a message shortly.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <p>&copy; 2025 Recruitment Agent Hub. Making recruiters unstoppable with AI.</p>
+            <p>website designed by Nick, built by Claude.</p>
+        </div>
+    </footer>
+
+    <!-- Chat Modals -->
+    <div id="chat-modal" class="chat-modal">
+        <div class="chat-container">
+            <div class="chat-header">
+                <h3 id="chat-agent-name">Agent Name</h3>
+                <button class="chat-close" onclick="closeAgentChat()">×</button>
+            </div>
+            <div class="chat-messages" id="chat-messages">
+                <div class="message agent-message">
+                    <p>Hello! I'm ready to help. What can I do for you today?</p>
+                </div>
+            </div>
+            <form class="chat-input-form" id="chat-form">
+                <input type="text" id="chat-input" class="chat-input" placeholder="Type your message..." autocomplete="off">
+                <button type="submit" class="chat-send">Send</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Login Modal -->
+    <div id="login-modal" class="login-modal">
+        <div class="login-container">
+            <div class="login-header">
+                <h3 class="login-title">Sign In</h3>
+                <button class="login-close" onclick="closeLoginModal()" aria-label="Close">×</button>
+            </div>
+            <div class="login-content">
+                <p class="login-subtitle">Access your recruitment dashboard</p>
+                <form id="login-form" class="login-form" onsubmit="handleLoginSubmit(event)">
+                    <div class="login-form-group">
+                        <label class="login-label" for="login-email">Email</label>
+                        <input 
+                            type="email" 
+                            id="login-email" 
+                            name="email"
+                            class="login-input" 
+                            placeholder="your@email.com" 
+                            required 
+                            autocomplete="email"
+                        >
+                    </div>
+                    <div class="login-form-group">
+                        <label class="login-label" for="login-password">Password</label>
+                        <input 
+                            type="password" 
+                            id="login-password" 
+                            name="password"
+                            class="login-input" 
+                            placeholder="••••••••" 
+                            required 
+                            autocomplete="current-password"
+                        >
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-login-submit">
+                        Login
+                    </button>
+                    <div class="login-links">
+                        <a href="#" class="login-link" onclick="event.preventDefault(); showNotification('Password reset coming soon', 'info')">Forgot password?</a>
+                        <span class="login-separator">•</span>
+                        <a href="#" class="login-link" onclick="event.preventDefault(); showNotification('Sign up coming soon', 'info')">Sign up</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    </div> <!-- End of main-site -->
+
+    <script src="script.js"></script>
+</body>
+</html>
